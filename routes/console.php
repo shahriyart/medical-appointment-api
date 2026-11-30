@@ -19,3 +19,9 @@ Schedule::call(fn () => Artisan::call('queue:prune-failed', ['--hours' => 168]))
 Schedule::call(fn () => file_put_contents(
     storage_path('logs/heartbeat.txt'), now()->toIso8601String()
 ))->name('heartbeat')->everyMinute();
+
+Artisan::command('queue:ping', function () {
+    dispatch(function () {
+        logger()->warning('queue ping ok');
+    });
+});

@@ -5,21 +5,34 @@
 
     RewriteEngine On
 
-    # Handle Authorization Header
+    # Block access through the main domain
+    RewriteCond %{HTTP_HOST} ^(www\.)?talaei\.net$ [NC]
+    RewriteRule ^ - [F,L]
+
+    # Force HTTPS
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Block hidden and sensitive files
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+    RewriteRule (^|/)(composer\.(json|lock)|package\.json|artisan)$ - [F,L]
+
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # Handle X-XSRF-Token Header
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
-    # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+<FilesMatch "(?i)(^\.|\.(env|log|sql|gz|zip|bak|lock|sh)$|^(composer\.json|package\.json|artisan)$)">
+    Require all denied
+</FilesMatch>
