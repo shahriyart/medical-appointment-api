@@ -1,16 +1,21 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
-
-// Schedule::call دستور را داخل همان پروسه اجرا می‌کند و به proc_open
-// (که روی بسیاری از هاست‌های اشتراکی غیرفعال است) نیاز ندارد.
 Schedule::call(fn () => Artisan::call('appointments:release-expired'))
     ->name('appointments:release-expired')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Schedule::call(fn () => Artisan::call('sanctum:prune-expired', ['--hours' => 24]))
+    ->name('sanctum:prune-expired')
+    ->daily();
+
+Schedule::call(fn () => Artisan::call('queue:prune-failed', ['--hours' => 168]))
+    ->name('queue:prune-failed')
+    ->daily();
+
+Schedule::call(fn () => file_put_contents(
+    storage_path('logs/heartbeat.txt'), now()->toIso8601String()
+))->name('heartbeat')->everyMinute();
