@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\DoctorSlotController;
+use App\Http\Controllers\Api\OtpAuthController;
 use Illuminate\Support\Facades\Route;
 
 // عمومی (بدون لاگین) — مرور اسلات‌ها قبل از ورود هم ممکن است
@@ -19,4 +20,17 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])
         Route::post('/{appointment}/confirm', 'confirm')->name('confirm');
         Route::post('/{appointment}/cancel', 'cancel')->name('cancel');
         Route::get('/mine', 'mine')->name('mine');
+    });
+
+Route::prefix('auth')
+    ->name('auth.')
+    ->controller(OtpAuthController::class)
+    ->group(function () {
+        Route::post('/otp/send', 'send')->middleware('throttle:otp-send')->name('otp.send');
+        Route::post('/otp/verify', 'verify')->middleware('throttle:otp-verify')->name('otp.verify');
+
+        Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+            Route::get('/me', 'me')->name('me');
+            Route::post('/logout', 'logout')->name('logout');
+        });
     });
