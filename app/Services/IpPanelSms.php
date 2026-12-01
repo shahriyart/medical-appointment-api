@@ -30,7 +30,7 @@ class IpPanelSms implements SmsSender
                     'from_number' => $c['from'],
                     'code' => $c['otp_pattern'],
                     'recipients' => [$mobileE164],
-                    'params' => [$c['otp_param'] => $code],
+                    'params' => $this->params($c, $code),
                 ]);
         } catch (ConnectionException) {
             Log::warning('IPPanel unreachable');
@@ -49,5 +49,16 @@ class IpPanelSms implements SmsSender
         }
 
         return $ok;
+    }
+
+    private function params(array $c, string $code): array
+    {
+        $params = [$c['otp_param'] => $code];
+
+        if (filled($c['otp_name_param'] ?? null)) {
+            $params[$c['otp_name_param']] = $c['otp_name_value'];
+        }
+
+    return $params;
     }
 }

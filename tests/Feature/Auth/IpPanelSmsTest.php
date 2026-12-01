@@ -38,3 +38,19 @@ it('returns false when the provider is unreachable', function () {
 
     expect(app(IpPanelSms::class)->sendOtp('+989123456789', '123456'))->toBeFalse();
 });
+
+it('adds the fixed name variable when the pattern needs it', function () {
+    config([
+        'services.ippanel.otp_param' => 'verification-code',
+        'services.ippanel.otp_name_param' => 'name',
+        'services.ippanel.otp_name_value' => 'کاربر گرامی',
+    ]);
+    Http::fake(['*' => Http::response(['meta' => ['status' => true]])]);
+
+    app(IpPanelSms::class)->sendOtp('+989123456789', '123456');
+
+    Http::assertSent(fn ($request) => $request['params'] === [
+        'verification-code' => '123456',
+        'name' => 'کاربر گرامی',
+    ]);
+});

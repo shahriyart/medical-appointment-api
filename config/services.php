@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'ippanel' => [
+    'base_url'    => env('IPPANEL_BASE_URL', 'https://edge.ippanel.com/v1'),
+    'api_key'     => env('IPPANEL_API_KEY'),
+    'from'        => env('IPPANEL_FROM'),
+    'otp_pattern' => env('IPPANEL_OTP_PATTERN'),
+    'otp_param'   => env('IPPANEL_OTP_PARAM', 'code'),
+    'otp_name_param' => env('IPPANEL_OTP_NAME_PARAM'),
+    'otp_name_value' => 'کاربر گرامی',
+    ],
+
 ];
