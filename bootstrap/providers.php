@@ -1,9 +1,7 @@
 <?php
 
-use App\Providers\AppServiceProvider;
-use App\Providers\OtpServiceProvider;
-
 return [
-    AppServiceProvider::class,
-    OtpServiceProvider::class,
+    App\Providers\AppServiceProvider::class,
+    App\Providers\Filament\AdminPanelProvider::class,
+    App\Providers\OtpServiceProvider::class,
 ];

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\DoctorSlotController;
 use App\Http\Controllers\Api\OtpAuthController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\PatientProfileController;
 
 // عمومی (بدون لاگین) — مرور اسلات‌ها قبل از ورود هم ممکن است
 Route::get('/doctors/{doctor}/slots', DoctorSlotController::class)
@@ -34,3 +35,11 @@ Route::prefix('auth')
             Route::post('/logout', 'logout')->name('logout');
         });
     });
+
+Route::middleware(['auth:sanctum', 'throttle:60,1'])
+    ->prefix('patient/profile')
+    ->controller(PatientProfileController::class)
+    ->group(function () {
+        Route::get('/', 'show');
+        Route::patch('/', 'update');
+    });    
