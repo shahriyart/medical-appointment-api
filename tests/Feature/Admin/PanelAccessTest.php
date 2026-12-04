@@ -43,3 +43,8 @@ it('lets an admin open every resource', function () {
         $this->get($url)->assertOk();
     }
 });
+
+it('redirects guests to the panel login page', function () {
+    $this->get('/admin')->assertRedirect('/admin/login');
+    $this->get('/admin/login')->assertOk();
+});
