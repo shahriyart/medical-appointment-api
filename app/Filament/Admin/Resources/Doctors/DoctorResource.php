@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\Doctors\Pages\CreateDoctor;
 use App\Filament\Admin\Resources\Doctors\Pages\EditDoctor;
 use App\Filament\Admin\Resources\Doctors\Pages\ListDoctors;
 use App\Filament\Admin\Resources\Doctors\RelationManagers\SchedulesRelationManager;
+use App\Filament\Admin\Resources\Doctors\RelationManagers\ExceptionsRelationManager;
 use App\Models\Doctor;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -69,7 +70,7 @@ class DoctorResource extends Resource
 
     public static function getRelations(): array
     {
-        return [SchedulesRelationManager::class];
+        return [SchedulesRelationManager::class, ExceptionsRelationManager::class]; 
     }
 
     public static function getPages(): array

@@ -130,9 +130,9 @@ class BookingService
      *
      * @throws BookingException
      */
-    public function cancel(int $appointmentId, int $cancelledByUserId): Appointment
+    public function cancel(int $appointmentId, int $cancelledByUserId, bool $ignoreDeadline = false): Appointment
     {
-        return $this->withLockedAppointment($appointmentId, function (Appointment $appointment, CarbonImmutable $now) use ($cancelledByUserId) {
+        return $this->withLockedAppointment($appointmentId, function (Appointment $appointment, CarbonImmutable $now) use ($cancelledByUserId, $ignoreDeadline) {
             if ($appointment->status === AppointmentStatus::Cancelled) {
                 return;
             }
@@ -144,8 +144,8 @@ class BookingService
             $isHold = $appointment->status === AppointmentStatus::Pending && $appointment->hold_expires_at !== null;
             $deadline = (int) config('booking.cancel_deadline_minutes', 120);
 
-            if (! $isHold && $now->gt($appointment->starts_at->subMinutes($deadline))) {
-                throw BookingException::cancelDeadlinePassed($deadline);
+            if (! $isHold && ! $ignoreDeadline && $now->gt($appointment->starts_at->subMinutes($deadline))) {
+            throw BookingException::cancelDeadlinePassed($deadline);
             }
 
             $appointment->update([
