@@ -26,3 +26,25 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 *.zip
+# github
+.env.*
+!.env.example
+auth.json
+*.pem
+*.key
+*.sql
+*.sql.gz
+*.sql.gz.enc
+.ftp-deploy-sync-state.json
+diag*
+ping*
+check*.sh
+check*.txt
+.claude/
+.idea/
+.vscode/
+.mcp.json
+.phpunit.cache/
+public/js/filament/
+public/css/filament/
+public/fonts/filament/

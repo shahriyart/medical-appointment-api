@@ -1,0 +1,113 @@
+﻿=== AppointmentResource.php
+<?php
+
+namespace App\Filament\Admin\Resources\Appointments;
+
+use App\Enums\AppointmentStatus;
+use App\Filament\Admin\Resources\Appointments\Pages\ListAppointments;
+use App\Models\Appointment;
+use App\Models\Doctor;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Resources\Resource;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * ÙÙ‚Ø·â€ŒØ®ÙˆØ§Ù†Ø¯Ù†ÛŒ + Ø¨Ø³ØªÙ† Ù†ÙˆØ¨Øª (completed / no_show).
+ * Ø³Ø§Ø®Øª Ùˆ Ù„ØºÙˆ Ù†ÙˆØ¨Øª Ø§Ø² Ø§ÛŒÙ†Ø¬Ø§ Ø¹Ù…Ø¯Ø§Ù‹ Ù†ÛŒØ³Øª: Ø¨Ø§ÛŒØ¯ Ø§Ø² Ù‡Ù…Ø§Ù† Ù…Ù†Ø·Ù‚ hold/confirm Ùˆ Ù‚ÙÙ„ Ø±Ø²Ø±Ùˆ Ø¹Ø¨ÙˆØ± Ú©Ù†Ø¯.
+ */
+class AppointmentResource extends Resource
+{
+    protected static ?string $model = Appointment::class;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
+
+    protected static ?string $modelLabel = 'Ù†ÙˆØ¨Øª';
+
+    protected static ?string $pluralModelLabel = 'Ù†ÙˆØ¨Øªâ€ŒÙ‡Ø§';
+
+    public const STATUS_LABELS = [
+        'pending' => 'Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø±', 'confirmed' => 'ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡', 'cancelled' => 'Ù„ØºÙˆâ€ŒØ´Ø¯Ù‡',
+        'completed' => 'Ø§Ù†Ø¬Ø§Ù…â€ŒØ´Ø¯Ù‡', 'no_show' => 'Ø¹Ø¯Ù… Ø­Ø¶ÙˆØ±',
+    ];
+
+    private const STATUS_COLORS = [
+        'pending' => 'warning', 'confirmed' => 'info', 'cancelled' => 'gray',
+        'completed' => 'success', 'no_show' => 'danger',
+    ];
+
+    public static function canAccess(): bool
+    {
+        return in_array(auth()->user()?->role, ['admin', 'secretary'], true);
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function table(Table $table): Table
+    {
+        $tz = config('booking.timezone');
+        $closable = fn (Appointment $r) => $r->status === AppointmentStatus::Confirmed && $r->starts_at->isPast();
+
+        return $table
+            ->modifyQueryUsing(fn (Builder $q) => $q->with(['doctor.user', 'patient']))
+            ->defaultSort('starts_at', 'desc')
+            ->columns([
+                TextColumn::make('starts_at')->label('Ø²Ù…Ø§Ù† (ØªÙ‡Ø±Ø§Ù†)')->dateTime('Y-m-d H:i', $tz)->sortable(),
+                TextColumn::make('doctor.user.name')->label('Ù¾Ø²Ø´Ú©'),
+                TextColumn::make('patient_name')->label('Ø¨ÛŒÙ…Ø§Ø±')
+                    ->state(fn (Appointment $r) => trim("{$r->patient?->first_name} {$r->patient?->last_name}") ?: 'â€”')
+                    ->description(fn (Appointment $r) => $r->patient?->phone)
+                    ->searchable(query: fn (Builder $q, string $s) => $q->whereHas('patient', fn ($p) => $p
+                        ->where('first_name', 'like', "%{$s}%")
+                        ->orWhere('last_name', 'like', "%{$s}%")
+                        ->orWhere('phone', 'like', "%{$s}%"))),
+                TextColumn::make('status')->label('ÙˆØ¶Ø¹ÛŒØª')->badge()
+                    ->formatStateUsing(fn ($state) => self::STATUS_LABELS[$state->value] ?? $state->value)
+                    ->color(fn ($state) => self::STATUS_COLORS[$state->value] ?? 'gray'),
+            ])
+            ->filters([
+                SelectFilter::make('status')->label('ÙˆØ¶Ø¹ÛŒØª')->options(self::STATUS_LABELS),
+                SelectFilter::make('doctor_id')->label('Ù¾Ø²Ø´Ú©')
+                    ->options(fn () => Doctor::with('user')->get()->pluck('user.name', 'id')->all()),
+                Filter::make('today')->label('Ø§Ù…Ø±ÙˆØ²')->query(function (Builder $q) use ($tz) {
+                    $from = now($tz)->startOfDay();
+
+                    return $q->where('starts_at', '>=', $from->copy()->utc())
+                        ->where('starts_at', '<', $from->copy()->addDay()->utc());
+                }),
+                Filter::make('upcoming')->label('Ø¢ÛŒÙ†Ø¯Ù‡')->query(fn (Builder $q) => $q->where('starts_at', '>=', now())),
+            ])
+            ->recordActions([
+                Action::make('complete')->label('Ø§Ù†Ø¬Ø§Ù… Ø´Ø¯')->color('success')->requiresConfirmation()
+                    ->visible($closable)
+                    ->action(fn (Appointment $r) => $r->update(['status' => AppointmentStatus::Completed])),
+                Action::make('no_show')->label('Ø¹Ø¯Ù… Ø­Ø¶ÙˆØ±')->color('danger')->requiresConfirmation()
+                    ->visible($closable)
+                    ->action(fn (Appointment $r) => $r->update(['status' => AppointmentStatus::NoShow])),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ListAppointments::route('/')];
+    }
+}
+=== ListAppointments.php
+<?php
+
+namespace App\Filament\Admin\Resources\Appointments\Pages;
+
+use App\Filament\Admin\Resources\Appointments\AppointmentResource;
+use Filament\Resources\Pages\ListRecords;
+
+class ListAppointments extends ListRecords
+{
+    protected static string $resource = AppointmentResource::class;
+}
