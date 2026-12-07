@@ -1,12 +1,24 @@
 <?php
 
 use App\Http\Controllers\Api\AppointmentController;
+use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DoctorSlotController;
 use App\Http\Controllers\Api\OtpAuthController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\PatientProfileController;
 
 // عمومی (بدون لاگین) — مرور اسلات‌ها قبل از ورود هم ممکن است
+Route::controller(DoctorController::class)
+    ->prefix('doctors')
+    ->middleware('throttle:60,1')
+    ->name('doctors.')
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        // باید قبل از /{doctor} باشد
+        Route::get('/specialties', 'specialties')->name('specialties');
+        Route::get('/{doctor}', 'show')->whereNumber('doctor')->name('show');
+    });
+
 Route::get('/doctors/{doctor}/slots', DoctorSlotController::class)
     ->middleware('throttle:60,1')
     ->name('doctors.slots');
