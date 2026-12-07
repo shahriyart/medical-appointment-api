@@ -48,3 +48,6 @@ check*.txt
 public/js/filament/
 public/css/filament/
 public/fonts/filament/
+/bin
+/deploy
+/public
