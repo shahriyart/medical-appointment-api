@@ -8,6 +8,11 @@ Schedule::call(fn () => Artisan::call('appointments:release-expired'))
     ->everyMinute()
     ->withoutOverlapping(5);
 
+Schedule::call(fn () => Artisan::call('appointments:send-reminders'))
+    ->name('appointments:send-reminders')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
 Schedule::call(fn () => Artisan::call('sanctum:prune-expired', ['--hours' => 24]))
     ->name('sanctum:prune-expired')
     ->daily();

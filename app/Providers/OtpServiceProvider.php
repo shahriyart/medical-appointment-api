@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\PatternSms;
 use App\Contracts\SmsSender;
 use App\Services\IpPanelSms;
 use App\Services\Sms\LogSms;
@@ -14,6 +15,12 @@ class OtpServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(PatternSms::class, fn ($app) => $app->make(
+            config('otp.sms_driver') === 'log' && ! $app->isProduction()
+                ? LogSms::class
+                : IpPanelSms::class
+        ));
+
         $this->app->bind(SmsSender::class, fn ($app) => $app->make(
             config('otp.sms_driver') === 'log' && ! $app->isProduction()
                 ? LogSms::class

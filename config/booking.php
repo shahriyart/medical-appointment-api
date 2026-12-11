@@ -19,4 +19,8 @@ return [
 
     'max_active_appointments' => 3,
     'cancel_deadline_minutes' => 120,
+
+    // مقدار پیش‌فرض تنظیمات یادآوری؛ ادمین از پنل (اعلان‌های پیامکی) آن را عوض می‌کند
+    'reminder_enabled' => true,
+    'reminder_minutes' => 120,
 ];

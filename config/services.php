@@ -43,6 +43,14 @@ return [
     'otp_param'   => env('IPPANEL_OTP_PARAM', 'code'),
     'otp_name_param' => env('IPPANEL_OTP_NAME_PARAM'),
     'otp_name_value' => 'کاربر گرامی',
+
+        // کد patternهای تأییدشده در پنل IPPanel؛ پارامترها: %doctor% %date% %time%
+        // خالی بودن کد یعنی همان پیامک ارسال نمی‌شود
+        'patterns' => [
+            'booked' => env('IPPANEL_PATTERN_BOOKED'),
+            'cancelled' => env('IPPANEL_PATTERN_CANCELLED'),
+            'reminder' => env('IPPANEL_PATTERN_REMINDER'),
+        ],
     ],
 
 ];

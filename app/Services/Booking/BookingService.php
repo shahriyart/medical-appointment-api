@@ -5,6 +5,7 @@ namespace App\Services\Booking;
 use App\Enums\AppointmentStatus;
 use App\Exceptions\BookingException;
 use App\Exceptions\SlotAlreadyTakenException;
+use App\Jobs\SendAppointmentSms;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Patient;
@@ -104,7 +105,7 @@ class BookingService
     {
         return $this->withLockedAppointment($appointmentId, function (Appointment $appointment, CarbonImmutable $now) {
             if ($appointment->status === AppointmentStatus::Confirmed) {
-                return;
+                return null;
             }
 
             // شامل holdی که command آن را cancelled کرده است
@@ -122,6 +123,8 @@ class BookingService
                 'status' => AppointmentStatus::Confirmed,
                 'hold_expires_at' => null,
             ]);
+
+            return SendAppointmentSms::BOOKED;
         });
     }
 
@@ -134,7 +137,7 @@ class BookingService
     {
         return $this->withLockedAppointment($appointmentId, function (Appointment $appointment, CarbonImmutable $now) use ($cancelledByUserId, $ignoreDeadline) {
             if ($appointment->status === AppointmentStatus::Cancelled) {
-                return;
+                return null;
             }
 
             if (! in_array($appointment->status, [AppointmentStatus::Pending, AppointmentStatus::Confirmed], true)) {
@@ -148,12 +151,17 @@ class BookingService
             throw BookingException::cancelDeadlinePassed($deadline);
             }
 
+            // لغو hold پرداخت‌نشده پیامک ندارد؛ فقط نوبت تأییدشده
+            $wasConfirmed = $appointment->status === AppointmentStatus::Confirmed;
+
             $appointment->update([
                 'status' => AppointmentStatus::Cancelled,
                 'cancelled_at' => $now,
                 'cancelled_by' => $cancelledByUserId,
                 'hold_expires_at' => null,
             ]);
+
+            return $wasConfirmed ? SendAppointmentSms::CANCELLED : null;
         });
     }
 
@@ -184,20 +192,31 @@ class BookingService
         return $doctor;
     }
 
+    /** @param Closure(Appointment, CarbonImmutable): ?string $callback */
     private function withLockedAppointment(int $appointmentId, Closure $callback): Appointment
     {
         // بیرون از تراکنش؛ doctor_id و patient_id یک نوبت تغییر نمی‌کنند
         $ref = Appointment::query()->findOrFail($appointmentId, ['id', 'doctor_id', 'patient_id']);
 
-        return DB::transaction(function () use ($ref, $callback) {
+        $event = null;
+
+        $appointment = DB::transaction(function () use ($ref, $callback, &$event) {
             $this->lockParticipants($ref->doctor_id, $ref->patient_id);
 
             $appointment = Appointment::query()->whereKey($ref->id)->lockForUpdate()->firstOrFail();
 
-            $callback($appointment, $this->now());
+            // callback نام رویداد پیامک (یا null) را برمی‌گرداند
+            $event = $callback($appointment, $this->now());
 
             return $appointment;
         }, self::ATTEMPTS);
+
+        // بعد از commit: job هرگز وضعیتی را نمی‌بیند که ممکن است rollback شود
+        if ($event !== null) {
+            SendAppointmentSms::dispatch($appointment->id, $event);
+        }
+
+        return $appointment;
     }
 
     /**
