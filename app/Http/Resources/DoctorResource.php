@@ -21,6 +21,7 @@ class DoctorResource extends JsonResource
             'clinic_name' => $this->clinic_name,
             'clinic_address' => $this->clinic_address,
             'consultation_fee' => $this->consultation_fee, // ریال
+            'photo_url' => $this->photoUrl(),
             'bio' => $this->when($request->route('doctor') !== null, $this->bio),
         ];
     }

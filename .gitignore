@@ -51,3 +51,7 @@ public/fonts/filament/
 /bin
 /deploy
 /public
+# عکس‌های آپلودشده‌ی پزشکان (محتوای کاربری؛ در دیپلوی حذف/بازنویسی نشود)
+/public/uploads/doctors/*
+!/public/uploads/doctors/.htaccess
+!/public/uploads/doctors/.gitkeep

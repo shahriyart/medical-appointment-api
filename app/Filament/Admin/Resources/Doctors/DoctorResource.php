@@ -10,6 +10,7 @@ use App\Filament\Admin\Resources\Doctors\RelationManagers\ExceptionsRelationMana
 use App\Models\Doctor;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -17,6 +18,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -50,6 +52,13 @@ class DoctorResource extends Resource
             TextInput::make('clinic_name')->label('نام مطب')->maxLength(255),
             TextInput::make('clinic_address')->label('آدرس مطب')->maxLength(255),
             TextInput::make('consultation_fee')->label('ویزیت')->numeric()->minValue(0)->suffix('ریال'),
+            FileUpload::make('photo_path')->label('عکس پزشک')
+                ->disk('doctor_photos')->visibility('public')
+                ->image()->avatar()->imageEditor()
+                ->imageCropAspectRatio('1:1')->imageResizeTargetWidth('512')->imageResizeTargetHeight('512')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                ->maxSize(2048)
+                ->helperText('JPG، PNG یا WebP؛ حداکثر ۲ مگابایت. تصویر مربع و ۵۱۲ پیکسل ذخیره می‌شود.'),
             Textarea::make('bio')->label('درباره‌ی پزشک')->columnSpanFull(),
             Toggle::make('is_active')->label('فعال')->default(true),
         ]);
@@ -59,6 +68,7 @@ class DoctorResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('photo_path')->label('عکس')->disk('doctor_photos')->circular(),
                 TextColumn::make('user.name')->label('نام')->searchable(),
                 TextColumn::make('specialty')->label('تخصص')->searchable(),
                 TextColumn::make('consultation_fee')->label('ویزیت (ریال)')->numeric(),

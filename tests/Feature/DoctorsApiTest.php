@@ -37,6 +37,7 @@ test('lists only active doctors ordered by name, without sensitive fields', func
         'clinic_name' => null,
         'clinic_address' => null,
         'consultation_fee' => 500000,
+        'photo_url' => null,
     ]);
     expect($response->json('meta.total'))->toBe(2);
     expect($response->getContent())->not->toContain('12345');

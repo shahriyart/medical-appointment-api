@@ -47,6 +47,16 @@ return [
             'report' => false,
         ],
 
+        // عکس پزشکان: مستقیم داخل public (بدون نیاز به storage:link / symlink روی هاست اشتراکی)
+        'doctor_photos' => [
+            'driver' => 'local',
+            'root' => public_path('uploads/doctors'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads/doctors',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
