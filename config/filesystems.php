@@ -50,7 +50,9 @@ return [
         // عکس پزشکان: مستقیم داخل public (بدون نیاز به storage:link / symlink روی هاست اشتراکی)
         'doctor_photos' => [
             'driver' => 'local',
-            'root' => public_path('uploads/doctors'),
+            // روی هاست پوشه‌ی پروژه با پوشه‌ی وب (public_html/api) جداست و public_path() به
+            // پوشه‌ی پروژه اشاره می‌کند؛ مسیر واقعی را در .env بدهید: DOCTOR_PHOTOS_PATH
+            'root' => env('DOCTOR_PHOTOS_PATH', public_path('uploads/doctors')),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads/doctors',
             'visibility' => 'public',
             'throw' => false,

@@ -51,6 +51,9 @@ it('keeps the file when other fields change', function () {
 });
 
 it('serves photos from the public uploads folder', function () {
+    // بدون DOCTOR_PHOTOS_PATH پیش‌فرض، پوشه‌ی public پروژه است
+    putenv('DOCTOR_PHOTOS_PATH');
+    unset($_ENV['DOCTOR_PHOTOS_PATH'], $_SERVER['DOCTOR_PHOTOS_PATH']);
     $config = require config_path('filesystems.php');
 
     expect($config['disks']['doctor_photos']['root'])->toBe(public_path('uploads/doctors'))
